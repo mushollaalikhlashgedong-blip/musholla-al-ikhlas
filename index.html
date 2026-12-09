@@ -46,8 +46,8 @@ h1{font-size:clamp(24px,4.5vw,36px);line-height:1.2;margin:0;text-wrap:balance}h
 .times{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .t{background:rgba(6,35,30,.72);border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:8px 2px;text-align:center;font-size:12px}
 .t b{display:block;font-size:16px;font-variant-numeric:tabular-nums}.t.next{border-color:#f0c35a;background:rgba(120,88,20,.85)}
-.svc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;text-align:center;font-size:12px}
-@media(min-width:760px){.svc{grid-template-columns:repeat(8,minmax(0,1fr))}}
+.svc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;text-align:center;font-size:12px}
+@media(min-width:760px){.svc{grid-template-columns:repeat(9,minmax(0,1fr))}}
 .ico{width:46px;height:46px;border-radius:50%;background:var(--soft);color:var(--acc);display:grid;place-items:center;margin:0 auto 6px}
 .ico svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .link{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left}
@@ -245,7 +245,8 @@ const AKTIF=!!(SUPABASE.url&&SUPABASE.key);
 const DATA={
  info:{alamat:CFG.alamat,telepon:CFG.telepon,email:CFG.email,waGrup:CFG.waGrup,instagram:CFG.instagram,youtube:CFG.youtube,bank:CFG.rekening.bank,nomor:CFG.rekening.nomor,atasNama:CFG.rekening.atasNama,
   sejarah:"Musholla Al Ikhlas berdiri pada tahun 1978.",visi:"Musholla yang makmur, bersih, dan ramah bagi semua jamaah.",misi:"Menghidupkan sholat berjamaah.\nMengadakan kajian dan TPA secara rutin.\nMengelola infak secara terbuka."},
- kajian:salin(CFG.kajian),pengumuman:CFG.pengumuman.map(t=>[t]),artikel:salin(ARTIKEL),hadits:salin(HADITS),doa:salin(DOA)};
+ kajian:salin(CFG.kajian),pengumuman:CFG.pengumuman.map(t=>[t]),artikel:salin(ARTIKEL),hadits:salin(HADITS),doa:salin(DOA),qris:{gambar:''}};
+let FOTOS=null,galeriGagal=false;
 let KAS=[{id:1,tanggal:"2026-12-09",keterangan:"Saldo awal",jumlah:3000000}],kasGagal=false;
 
 let sesi=null;try{sesi=JSON.parse(sessionStorage.getItem('ikhlas.sesi'))}catch(e){}
@@ -274,7 +275,7 @@ function footer(){
 }
 async function muat(){
  if(AKTIF){
-  try{for(const r of await api('/rest/v1/konten?select=kunci,isi'))if(r.kunci in DATA)DATA[r.kunci]=r.kunci=='info'?{...DATA.info,...r.isi}:r.isi}catch(e){console.warn(e)}
+  try{for(const r of await api('/rest/v1/konten?select=kunci,isi&kunci=not.like.foto-*'))if(r.kunci in DATA)DATA[r.kunci]=r.kunci=='info'?{...DATA.info,...r.isi}:r.isi}catch(e){console.warn(e)}
   try{KAS=await api('/rest/v1/transaksi?select=id,tanggal,keterangan,jumlah&order=tanggal.desc,id.desc');kasGagal=false}catch(e){kasGagal=true}
  }else if(DEMO){const d=get('demo',null);if(d){Object.assign(DATA,d.data);KAS=d.kas}}
  terapkan();
@@ -288,8 +289,61 @@ function tabelKas(hapus){
  const masuk=KAS.reduce((a,k)=>a+Math.max(+k.jumlah,0),0),keluar=KAS.reduce((a,k)=>a+Math.min(+k.jumlah,0),0);
  return `<p>Saldo <b style="font-size:20px">${rp(masuk+keluar)}</b><br><span class="mut">Masuk ${rp(masuk)} · Keluar ${rp(-keluar)}</span></p><div class="scroll"><table>${KAS.map(k=>`<tr><td>${tgl(esc(k.tanggal))}</td><td>${esc(k.keterangan)}</td><td>${rp(+k.jumlah)}</td>${hapus?`<td><button class="btn" data-hapus="${+k.id}">Hapus</button></td>`:''}</tr>`).join('')}</table></div>`;
 }
-V.donasi=()=>{const r=CFG.rekening;return `<div class="grid"><section class="card"><h2>Infak &amp; Sedekah</h2><p class="mut">${r.bank}</p><p style="font-size:20px;font-weight:800">${r.nomor}</p><p class="mut">a.n. ${r.atasNama}</p><button class="btn p" data-act="salin">Salin nomor rekening</button></section><section class="card"><h2>Laporan Kas</h2>${tabelKas(false)}</section></div>`};
+V.donasi=()=>{const r=CFG.rekening;return `<div class="grid"><section class="card"><h2>Infak &amp; Sedekah</h2><p class="mut">${r.bank}</p><p style="font-size:20px;font-weight:800">${r.nomor}</p><p class="mut">a.n. ${r.atasNama}</p><button class="btn p" data-act="salin">Salin nomor rekening</button></section><section class="card" style="text-align:center"><h2>QRIS</h2>${gambarSah(DATA.qris.gambar)?`<img src="${DATA.qris.gambar}" alt="QRIS ${CFG.nama}" style="display:block;margin:0 auto 8px;width:100%;max-width:320px;border-radius:12px"><p class="mut">Pastikan nama penerima di aplikasi Anda adalah milik musholla sebelum membayar.</p>`:'<p class="mut">QRIS belum dipasang. Gunakan rekening untuk sementara.</p>'}</section><section class="card"><h2>Laporan Kas</h2>${tabelKas(false)}</section></div>`};
 V.profil=()=>{const i=bersih(DATA.info),wa=String(DATA.info.telepon).replace(/\D/g,'').replace(/^0/,'62');return `<section class="card"><h2>Profil ${CFG.nama}</h2><img src="${FOTO}" alt="Serambi Musholla Al Ikhlas" style="display:block;width:100%;border-radius:12px;margin-bottom:12px"><h3>Sejarah</h3><p style="white-space:pre-line">${i.sejarah}</p><h3>Visi</h3><p>${i.visi}</p><h3>Misi</h3><ul>${i.misi.split('\n').filter(Boolean).map(m=>`<li>${m}</li>`).join('')}</ul><h3>Kontak Pengurus</h3><p>WA/Telepon: ${CFG.telepon}<br>Email: ${CFG.email}</p><p><a class="btn p" target="_blank" rel="noopener" href="https://wa.me/${wa}">Chat WhatsApp Pengurus</a></p><h3>Alamat</h3><p>${CFG.alamat}</p><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(CFG.nama+', '+DATA.info.alamat)}">Cari di Google Maps</a></section>`};
+
+/* ===== Galeri & QRIS ===== */
+const gambarSah=g=>/^data:image\/(png|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(g||'');
+MENU.splice(MENU.findIndex(m=>m[0]=='artikel')+1,0,['galeri','Galeri','M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.1']);
+const semuaFoto=()=>[...(FOTOS||[]),{kunci:'',isi:{gambar:FOTO,judul:'Serambi musholla'}}].filter(f=>gambarSah(f.isi.gambar));
+async function muatFoto(){
+ if(AKTIF){try{FOTOS=await api('/rest/v1/konten?select=kunci,isi&kunci=like.foto-*&order=kunci.desc');galeriGagal=false}catch(e){FOTOS=[];galeriGagal=true}}
+ else FOTOS=DEMO?get('foto',[]):[];
+ if(page=='galeri'||(page=='admin'&&tab=='galeri'))draw();
+}
+const petak=hapus=>`<div class="grid">${semuaFoto().map((f,n)=>`<figure style="margin:0;min-width:0"><button data-lihat="${n}" style="display:block;width:100%;padding:0;border:0;background:none"><img src="${f.isi.gambar}" alt="${esc(f.isi.judul)}" loading="lazy" style="display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px"></button><figcaption class="mut" style="margin-top:4px">${esc(f.isi.judul)}</figcaption>${hapus&&f.kunci?`<button class="btn" data-hfoto="${esc(f.kunci)}">Hapus</button>`:''}</figure>`).join('')}</div>`;
+V.galeri=()=>{if(FOTOS===null)muatFoto();return `<section class="card"><h2>Galeri Foto</h2>${galeriGagal?'<p class="mut">Sebagian foto belum bisa dimuat. Muat ulang halaman.</p>':''}${petak(false)}</section>`};
+async function kecilkan(file,maks,tipe){
+ let bm;try{bm=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){throw new Error('Foto tidak bisa dibaca. Gunakan format JPG atau PNG.')}
+ const k=Math.min(1,maks/Math.max(bm.width,bm.height)),c=document.createElement('canvas');
+ c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);
+ const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(bm,0,0,c.width,c.height);
+ const u=c.toDataURL(tipe,.8);
+ return tipe=='image/png'&&u.length>700000?c.toDataURL('image/jpeg',.92):u;
+}
+const tulis=(kunci,isi)=>api('/rest/v1/konten?on_conflict=kunci',{method:'POST',body:{kunci,isi},prefer:'resolution=merge-duplicates,return=minimal'});
+document.addEventListener('change',async e=>{
+ const t=e.target;if(t.id!='ufoto'&&t.id!='uqris')return;
+ const files=[...t.files];if(!files.length)return;t.disabled=true;toast('Mengunggah…');
+ try{
+  if(t.id=='uqris'){
+   const isi={gambar:await kecilkan(files[0],1000,'image/png')};
+   if(AKTIF)await tulis('qris',isi);DATA.qris=isi;if(!AKTIF)demoSimpan();toast('QRIS terpasang');
+  }else{
+   const judul=$('#jfoto').value.trim()||'Kegiatan musholla';let n=0;
+   for(const f of files){
+    const kunci='foto-'+(Date.now()+n++),isi={gambar:await kecilkan(f,1280,'image/jpeg'),judul};
+    if(AKTIF)await tulis(kunci,isi);FOTOS=[{kunci,isi},...(FOTOS||[])];
+   }
+   if(!AKTIF)set('foto',FOTOS);toast(n+' foto ditambahkan');
+  }
+ }catch(x){toast(x.message)}
+ draw();
+});
+document.addEventListener('click',async e=>{
+ const el=e.target.closest('[data-lihat],[data-hfoto],[data-hqris]');if(!el)return;const d=el.dataset;
+ try{
+  if(d.lihat!==undefined){const f=semuaFoto()[d.lihat];modal(`<img src="${f.isi.gambar}" alt="" style="display:block;width:100%;max-height:70vh;object-fit:contain"><p>${esc(f.isi.judul)}</p>`);return}
+  if(el.textContent!='Yakin hapus?'){el.textContent='Yakin hapus?';return}
+  if(d.hfoto){
+   if(AKTIF){const r=await api('/rest/v1/konten?kunci=eq.'+encodeURIComponent(d.hfoto),{method:'DELETE',prefer:'return=representation'});if(!r.length)throw new Error('Foto tidak terhapus. Periksa hak admin.')}
+   FOTOS=FOTOS.filter(f=>f.kunci!=d.hfoto);if(!AKTIF)set('foto',FOTOS);
+  }else{
+   if(AKTIF)await tulis('qris',{gambar:''});DATA.qris={gambar:''};if(!AKTIF)demoSimpan();
+  }
+  draw();toast('Dihapus');
+ }catch(x){toast(x.message)}
+});
 
 /* Formulir: kunci bidang, label, 1 = kotak panjang */
 const FORM={
@@ -304,6 +358,8 @@ let tab='kas',draf=null;
 const bidang=(f,v,attr)=>`<label style="display:grid;gap:4px;margin-bottom:8px;font-size:13px">${f[1]}${f[2]?`<textarea ${attr} rows="3" style="width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px">${esc(v??'')}</textarea>`:`<input ${attr} value="${esc(v??'')}">`}</label>`;
 function isiTab(){
  if(tab=='kas')return `<section class="card"><h2>Input Donasi &amp; Pengeluaran</h2><form id="fkas" class="grid"><label>Tanggal<br><input type="date" name="tanggal" required value="${(d=>d.y+'-'+String(d.m).padStart(2,'0')+'-'+String(d.d).padStart(2,'0'))(now())}"></label><label>Jenis<br><select name="jenis"><option value="1">Donasi / pemasukan</option><option value="-1">Pengeluaran</option></select></label><label>Keterangan<br><input name="keterangan" required maxlength="120" placeholder="Infak Jumat / Hamba Allah"></label><label>Jumlah (Rp)<br><input name="jumlah" type="number" min="1" step="1" required inputmode="numeric"></label><div><button class="btn p">Simpan catatan</button></div></form><p class="mut" style="margin-top:8px">Catatan ini tampil untuk publik. Tulis "Hamba Allah" bila donatur tidak ingin disebut.</p></section><section class="card"><h2>Riwayat Kas</h2>${tabelKas(true)}</section>`;
+ if(tab=='galeri'){if(FOTOS===null)muatFoto();return `<section class="card"><h2>Tambah Foto</h2><label style="display:grid;gap:4px;margin-bottom:8px">Keterangan foto<input id="jfoto" maxlength="80" placeholder="Kerja bakti, Desember 2026"></label><label style="display:grid;gap:4px">Pilih foto (bisa beberapa)<input type="file" id="ufoto" accept="image/jpeg,image/png" multiple></label><p class="mut" style="margin-top:8px">Foto tampil untuk publik. Minta izin bila ada orang, terutama anak-anak.</p></section><section class="card"><h2>Isi Galeri</h2>${petak(true)}</section>`}
+ if(tab=='qris')return `<section class="card"><h2>Gambar QRIS</h2><label style="display:grid;gap:4px;margin-bottom:12px">Unggah QRIS resmi musholla<input type="file" id="uqris" accept="image/jpeg,image/png"></label>${gambarSah(DATA.qris.gambar)?`<img src="${DATA.qris.gambar}" alt="QRIS terpasang" style="display:block;max-width:260px;width:100%;margin-bottom:8px"><button class="btn" data-hqris="1">Hapus QRIS</button><p class="mut">Coba pindai dan periksa nama penerimanya.</p>`:'<p class="mut">Belum ada QRIS.</p>'}</section>`;
  const[judul,f]=FORM[tab];
  if(tab=='info')return `<section class="card"><h2>${judul}</h2>${f.map(x=>bidang(x,draf[x[0]],`data-f="${x[0]}"`)).join('')}<button class="btn p" data-adm="simpan">Simpan perubahan</button></section>`;
  return `<section class="card"><h2>${judul}</h2>${draf.map((it,n)=>`<div class="item">${f.map(x=>bidang(x,it[x[0]],`data-n="${n}" data-f="${x[0]}"`)).join('')}<button class="btn" data-buang="${n}">Hapus ${judul.toLowerCase()} ini</button></div>`).join('')}<div class="row" style="margin-top:12px"><button class="btn" data-adm="tambah">Tambah ${judul.toLowerCase()}</button><button class="btn p" data-adm="simpan">Simpan perubahan</button></div><p class="mut">Perubahan berlaku setelah tombol Simpan ditekan.</p></section>`;
@@ -311,8 +367,8 @@ function isiTab(){
 V.admin=()=>{
  if(!AKTIF&&!DEMO)return '<section class="card"><h2>Portal Pengurus</h2><p>Portal belum diaktifkan. Database perlu dihubungkan terlebih dahulu.</p></section>';
  if(!sesi)return `<section class="card" style="max-width:420px"><h2>Masuk Portal Pengurus</h2>${AKTIF?`<form id="flogin" style="display:grid;gap:10px"><input type="email" name="email" required placeholder="Email admin" aria-label="Email admin" autocomplete="username"><input type="password" name="sandi" required placeholder="Kata sandi" aria-label="Kata sandi" autocomplete="current-password"><button class="btn p">Masuk</button></form>`:`<p>Ini <b>mode coba</b> di pratinjau. Data hanya tersimpan di perangkat ini dan tidak dilihat jamaah.</p><button class="btn p" data-adm="coba">Masuk mode coba</button>`}</section>`;
- if(draf===null&&tab!='kas')draf=salin(DATA[tab]);
- const tabs=[['kas','Donasi & Kas'],...Object.entries(FORM).map(([k,v])=>[k,v[0]])];
+ if(draf===null&&FORM[tab])draf=salin(DATA[tab]);
+ const tabs=[['kas','Donasi & Kas'],['qris','QRIS'],['galeri','Galeri'],...Object.entries(FORM).map(([k,v])=>[k,v[0]])];
  return `<section class="card"><div class="row sp"><h2>Portal Pengurus${AKTIF?'':' (mode coba)'}</h2><button class="btn" data-adm="keluar">Keluar</button></div><div class="row">${tabs.map(([k,l])=>`<button class="btn${k==tab?' p':''}" data-tab="${k}">${l}</button>`).join('')}</div></section>${isiTab()}`;
 };
 const demoSimpan=()=>set('demo',{data:DATA,kas:KAS});
