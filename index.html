@@ -234,5 +234,135 @@ setInterval(()=>{const t=$('#times');if(t)t.innerHTML=timesHTML()},30000);
 if(!matchMedia('(prefers-reduced-motion: reduce)').matches)setInterval(()=>geser(1,true),6000);
 render();
 </script>
+<script>
+/* ===== SAMBUNGAN DATABASE: isi url dan publishable key dari Supabase ===== */
+const SUPABASE={url:"",key:""};
+const DEMO=false;
+/* ===== PORTAL PENGURUS (database Supabase) ===== */
+const salin=x=>JSON.parse(JSON.stringify(x));
+const bersih=x=>typeof x=='string'?esc(x):Array.isArray(x)?x.map(bersih):x&&typeof x=='object'?Object.fromEntries(Object.entries(x).map(([k,v])=>[k,bersih(v)])):x;
+const AKTIF=!!(SUPABASE.url&&SUPABASE.key);
+const DATA={
+ info:{alamat:CFG.alamat,telepon:CFG.telepon,email:CFG.email,waGrup:CFG.waGrup,instagram:CFG.instagram,youtube:CFG.youtube,bank:CFG.rekening.bank,nomor:CFG.rekening.nomor,atasNama:CFG.rekening.atasNama,
+  sejarah:"Musholla Al Ikhlas berdiri pada tahun 1978.",visi:"Musholla yang makmur, bersih, dan ramah bagi semua jamaah.",misi:"Menghidupkan sholat berjamaah.\nMengadakan kajian dan TPA secara rutin.\nMengelola infak secara terbuka."},
+ kajian:salin(CFG.kajian),pengumuman:CFG.pengumuman.map(t=>[t]),artikel:salin(ARTIKEL),hadits:salin(HADITS),doa:salin(DOA)};
+let KAS=[{id:1,tanggal:"2026-12-09",keterangan:"Saldo awal",jumlah:3000000}],kasGagal=false;
+
+let sesi=null;try{sesi=JSON.parse(sessionStorage.getItem('ikhlas.sesi'))}catch(e){}
+const simpanSesi=s=>{sesi=s;try{s?sessionStorage.setItem('ikhlas.sesi',JSON.stringify(s)):sessionStorage.removeItem('ikhlas.sesi')}catch(e){}};
+async function api(path,{method='GET',body,prefer}={}){
+ const h={apikey:SUPABASE.key,'Content-Type':'application/json'};
+ if(sesi&&sesi.token)h.Authorization='Bearer '+sesi.token;
+ if(prefer)h.Prefer=prefer;
+ const r=await fetch(SUPABASE.url.replace(/\/$/,'')+path,{method,headers:h,body:body&&JSON.stringify(body)});
+ if(r.status==401&&sesi){simpanSesi(null);if(page=='admin')draw();throw new Error('Sesi berakhir. Silakan masuk lagi.')}
+ const t=await r.text(),j=t?JSON.parse(t):null;
+ if(!r.ok)throw new Error((j&&(j.error_description||j.msg||j.message))||'Permintaan gagal ('+r.status+')');
+ return j;
+}
+function terapkan(){
+ const i=bersih(DATA.info),url=u=>/^https:\/\//.test(u||'')?u:'';
+ Object.assign(CFG,{alamat:i.alamat,telepon:i.telepon,email:i.email,waGrup:url(DATA.info.waGrup),instagram:url(i.instagram),youtube:url(i.youtube),rekening:{bank:i.bank,nomor:i.nomor,atasNama:i.atasNama},kajian:bersih(DATA.kajian),pengumuman:DATA.pengumuman.map(p=>esc(p[0]))});
+ for(const[a,k]of[[ARTIKEL,'artikel'],[HADITS,'hadits'],[DOA,'doa']])a.splice(0,a.length,...bersih(DATA[k]));
+ footer();
+}
+const dasarFoot=$('#foot').innerHTML;
+function footer(){
+ $('#foot').innerHTML=dasarFoot;
+ const k=$('#foot').lastElementChild;
+ k.innerHTML=`<b>Lokasi &amp; Kontak</b><p class="mut">${CFG.alamat}<br>${CFG.email}<br>${CFG.telepon}</p>${CFG.instagram?`<a href="${CFG.instagram}" target="_blank" rel="noopener">Instagram</a>`:''}${CFG.youtube?`<a href="${CFG.youtube}" target="_blank" rel="noopener">YouTube</a>`:''}<a href="#admin">Portal Pengurus</a>`;
+}
+async function muat(){
+ if(AKTIF){
+  try{for(const r of await api('/rest/v1/konten?select=kunci,isi'))if(r.kunci in DATA)DATA[r.kunci]=r.kunci=='info'?{...DATA.info,...r.isi}:r.isi}catch(e){console.warn(e)}
+  try{KAS=await api('/rest/v1/transaksi?select=id,tanggal,keterangan,jumlah&order=tanggal.desc,id.desc');kasGagal=false}catch(e){kasGagal=true}
+ }else if(DEMO){const d=get('demo',null);if(d){Object.assign(DATA,d.data);KAS=d.kas}}
+ terapkan();
+}
+
+const rp=n=>(n<0?'-':'')+'Rp '+Math.abs(n).toLocaleString('id-ID');
+const tgl=s=>s.split('-').reverse().join('/');
+function tabelKas(hapus){
+ if(kasGagal)return '<p class="mut">Laporan kas belum bisa dimuat. Periksa koneksi lalu muat ulang halaman.</p>';
+ if(!KAS.length)return '<p class="mut">Belum ada catatan kas.</p>';
+ const masuk=KAS.reduce((a,k)=>a+Math.max(+k.jumlah,0),0),keluar=KAS.reduce((a,k)=>a+Math.min(+k.jumlah,0),0);
+ return `<p>Saldo <b style="font-size:20px">${rp(masuk+keluar)}</b><br><span class="mut">Masuk ${rp(masuk)} · Keluar ${rp(-keluar)}</span></p><div class="scroll"><table>${KAS.map(k=>`<tr><td>${tgl(esc(k.tanggal))}</td><td>${esc(k.keterangan)}</td><td>${rp(+k.jumlah)}</td>${hapus?`<td><button class="btn" data-hapus="${+k.id}">Hapus</button></td>`:''}</tr>`).join('')}</table></div>`;
+}
+V.donasi=()=>{const r=CFG.rekening;return `<div class="grid"><section class="card"><h2>Infak &amp; Sedekah</h2><p class="mut">${r.bank}</p><p style="font-size:20px;font-weight:800">${r.nomor}</p><p class="mut">a.n. ${r.atasNama}</p><button class="btn p" data-act="salin">Salin nomor rekening</button></section><section class="card"><h2>Laporan Kas</h2>${tabelKas(false)}</section></div>`};
+V.profil=()=>{const i=bersih(DATA.info),wa=String(DATA.info.telepon).replace(/\D/g,'').replace(/^0/,'62');return `<section class="card"><h2>Profil ${CFG.nama}</h2><img src="${FOTO}" alt="Serambi Musholla Al Ikhlas" style="display:block;width:100%;border-radius:12px;margin-bottom:12px"><h3>Sejarah</h3><p style="white-space:pre-line">${i.sejarah}</p><h3>Visi</h3><p>${i.visi}</p><h3>Misi</h3><ul>${i.misi.split('\n').filter(Boolean).map(m=>`<li>${m}</li>`).join('')}</ul><h3>Kontak Pengurus</h3><p>WA/Telepon: ${CFG.telepon}<br>Email: ${CFG.email}</p><p><a class="btn p" target="_blank" rel="noopener" href="https://wa.me/${wa}">Chat WhatsApp Pengurus</a></p><h3>Alamat</h3><p>${CFG.alamat}</p><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(CFG.nama+', '+DATA.info.alamat)}">Cari di Google Maps</a></section>`};
+
+/* Formulir: kunci bidang, label, 1 = kotak panjang */
+const FORM={
+ kajian:["Kajian",[["hari","Hari"],["jam","Jam"],["judul","Tema"],["oleh","Ustadz"]]],
+ pengumuman:["Pengumuman",[[0,"Isi pengumuman",1]]],
+ artikel:["Artikel",[[0,"Kategori"],[1,"Judul"],[2,"Ringkasan"],[3,"Isi artikel",1]]],
+ hadits:["Hadits",[[0,"Tema"],[1,"Teks Arab",1],[2,"Arti",1],[3,"Sumber"]]],
+ doa:["Doa",[[0,"Nama doa"],[1,"Teks Arab",1],[2,"Arti",1]]],
+ info:["Profil & Kontak",[["alamat","Alamat",1],["telepon","Nomor WA/telepon"],["email","Email"],["waGrup","Link grup WA (https://…)"],["instagram","Link Instagram"],["youtube","Link YouTube"],["bank","Nama bank"],["nomor","Nomor rekening"],["atasNama","Rekening atas nama"],["sejarah","Sejarah",1],["visi","Visi",1],["misi","Misi (satu per baris)",1]]]
+};
+let tab='kas',draf=null;
+const bidang=(f,v,attr)=>`<label style="display:grid;gap:4px;margin-bottom:8px;font-size:13px">${f[1]}${f[2]?`<textarea ${attr} rows="3" style="width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px">${esc(v??'')}</textarea>`:`<input ${attr} value="${esc(v??'')}">`}</label>`;
+function isiTab(){
+ if(tab=='kas')return `<section class="card"><h2>Input Donasi &amp; Pengeluaran</h2><form id="fkas" class="grid"><label>Tanggal<br><input type="date" name="tanggal" required value="${(d=>d.y+'-'+String(d.m).padStart(2,'0')+'-'+String(d.d).padStart(2,'0'))(now())}"></label><label>Jenis<br><select name="jenis"><option value="1">Donasi / pemasukan</option><option value="-1">Pengeluaran</option></select></label><label>Keterangan<br><input name="keterangan" required maxlength="120" placeholder="Infak Jumat / Hamba Allah"></label><label>Jumlah (Rp)<br><input name="jumlah" type="number" min="1" step="1" required inputmode="numeric"></label><div><button class="btn p">Simpan catatan</button></div></form><p class="mut" style="margin-top:8px">Catatan ini tampil untuk publik. Tulis "Hamba Allah" bila donatur tidak ingin disebut.</p></section><section class="card"><h2>Riwayat Kas</h2>${tabelKas(true)}</section>`;
+ const[judul,f]=FORM[tab];
+ if(tab=='info')return `<section class="card"><h2>${judul}</h2>${f.map(x=>bidang(x,draf[x[0]],`data-f="${x[0]}"`)).join('')}<button class="btn p" data-adm="simpan">Simpan perubahan</button></section>`;
+ return `<section class="card"><h2>${judul}</h2>${draf.map((it,n)=>`<div class="item">${f.map(x=>bidang(x,it[x[0]],`data-n="${n}" data-f="${x[0]}"`)).join('')}<button class="btn" data-buang="${n}">Hapus ${judul.toLowerCase()} ini</button></div>`).join('')}<div class="row" style="margin-top:12px"><button class="btn" data-adm="tambah">Tambah ${judul.toLowerCase()}</button><button class="btn p" data-adm="simpan">Simpan perubahan</button></div><p class="mut">Perubahan berlaku setelah tombol Simpan ditekan.</p></section>`;
+}
+V.admin=()=>{
+ if(!AKTIF&&!DEMO)return '<section class="card"><h2>Portal Pengurus</h2><p>Portal belum diaktifkan. Database perlu dihubungkan terlebih dahulu.</p></section>';
+ if(!sesi)return `<section class="card" style="max-width:420px"><h2>Masuk Portal Pengurus</h2>${AKTIF?`<form id="flogin" style="display:grid;gap:10px"><input type="email" name="email" required placeholder="Email admin" aria-label="Email admin" autocomplete="username"><input type="password" name="sandi" required placeholder="Kata sandi" aria-label="Kata sandi" autocomplete="current-password"><button class="btn p">Masuk</button></form>`:`<p>Ini <b>mode coba</b> di pratinjau. Data hanya tersimpan di perangkat ini dan tidak dilihat jamaah.</p><button class="btn p" data-adm="coba">Masuk mode coba</button>`}</section>`;
+ if(draf===null&&tab!='kas')draf=salin(DATA[tab]);
+ const tabs=[['kas','Donasi & Kas'],...Object.entries(FORM).map(([k,v])=>[k,v[0]])];
+ return `<section class="card"><div class="row sp"><h2>Portal Pengurus${AKTIF?'':' (mode coba)'}</h2><button class="btn" data-adm="keluar">Keluar</button></div><div class="row">${tabs.map(([k,l])=>`<button class="btn${k==tab?' p':''}" data-tab="${k}">${l}</button>`).join('')}</div></section>${isiTab()}`;
+};
+const demoSimpan=()=>set('demo',{data:DATA,kas:KAS});
+async function simpanKonten(){
+ const baru=salin(draf);
+ if(AKTIF)await api('/rest/v1/konten?on_conflict=kunci',{method:'POST',body:{kunci:tab,isi:baru},prefer:'resolution=merge-duplicates,return=minimal'});
+ DATA[tab]=baru;if(!AKTIF)demoSimpan();terapkan();toast('Tersimpan');
+}
+document.addEventListener('input',e=>{const d=e.target.dataset;if(page!='admin'||d.f===undefined)return;if(d.n===undefined)draf[d.f]=e.target.value;else draf[d.n][d.f]=e.target.value});
+document.addEventListener('submit',async e=>{
+ const f=e.target;if(f.id!='fkas'&&f.id!='flogin')return;
+ e.preventDefault();const v=Object.fromEntries(new FormData(f)),b=f.querySelector('button');b.disabled=true;
+ try{
+  if(f.id=='flogin'){
+   simpanSesi(null);
+   const s=await api('/auth/v1/token?grant_type=password',{method:'POST',body:{email:v.email,password:v.sandi}});
+   simpanSesi({token:s.access_token});
+   const a=await api('/rest/v1/admin?select=user_id');
+   if(!a.length){simpanSesi(null);throw new Error('Akun ini belum terdaftar sebagai admin.')}
+   await muat();draf=null;draw();
+  }else{
+   const row={tanggal:v.tanggal,keterangan:v.keterangan.trim(),jumlah:Math.round(+v.jumlah)*+v.jenis};
+   if(AKTIF){await api('/rest/v1/transaksi',{method:'POST',body:row,prefer:'return=minimal'});await muat()}
+   else{KAS.unshift({id:Date.now(),...row});KAS.sort((a,b)=>b.tanggal.localeCompare(a.tanggal));demoSimpan()}
+   draw();toast('Catatan tersimpan');
+  }
+ }catch(x){toast(x.message);b.disabled=false}
+});
+let yakin=null;
+document.addEventListener('click',async e=>{
+ const el=e.target.closest('[data-adm],[data-tab],[data-buang],[data-hapus]');if(!el)return;const d=el.dataset;
+ try{
+  if(d.tab){tab=d.tab;draf=null;draw()}
+  else if(d.buang!==undefined){draf.splice(+d.buang,1);draw();toast('Dihapus. Tekan Simpan perubahan untuk menetapkan.')}
+  else if(d.hapus){
+   if(yakin!==d.hapus){yakin=d.hapus;el.textContent='Yakin hapus?';return}
+   yakin=null;
+   if(AKTIF){const r=await api('/rest/v1/transaksi?id=eq.'+d.hapus,{method:'DELETE',prefer:'return=representation'});if(!r.length)throw new Error('Catatan tidak terhapus. Periksa hak admin.');await muat()}
+   else{KAS=KAS.filter(k=>k.id!=d.hapus);demoSimpan()}
+   draw();toast('Catatan dihapus');
+  }
+  else if(d.adm=='coba'){simpanSesi({demo:true});draw()}
+  else if(d.adm=='keluar'){simpanSesi(null);draf=null;draw()}
+  else if(d.adm=='tambah'){draf.push(tab=='kajian'?{hari:'',jam:'',judul:'',oleh:''}:FORM[tab][1].map(()=>''));draw()}
+  else if(d.adm=='simpan')await simpanKonten();
+ }catch(x){toast(x.message)}
+});
+if(sesi&&sesi.demo&&AKTIF)simpanSesi(null);
+terapkan();render();
+muat().then(()=>{if(page!='admin')draw()});
+</script>
 </body>
 </html>
