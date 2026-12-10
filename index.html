@@ -44,8 +44,8 @@ h1{font-size:clamp(24px,4.5vw,36px);line-height:1.2;margin:0;text-wrap:balance}h
 .times{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .t{background:rgba(6,35,30,.72);border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:8px 2px;text-align:center;font-size:12px}
 .t b{display:block;font-size:16px;font-variant-numeric:tabular-nums}.t.next{border-color:#f0c35a;background:rgba(120,88,20,.85)}
-.svc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;text-align:center;font-size:12px}
-@media(min-width:760px){.svc{grid-template-columns:repeat(9,minmax(0,1fr))}}
+.svc{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;text-align:center;font-size:12px}
+@media(min-width:760px){.svc{grid-template-columns:repeat(5,minmax(0,1fr))}}
 .ico{width:46px;height:46px;border-radius:50%;background:var(--soft);color:var(--acc);display:grid;place-items:center;margin:0 auto 6px}
 .ico svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .link{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left}
@@ -74,6 +74,17 @@ input,select{border:1px solid var(--line);background:var(--card);border-radius:1
 .ico{width:52px;height:52px;border-radius:16px}
 .item{border-color:var(--line)}
 #tabbar{display:none}
+.sl{display:grid;gap:12px;min-width:0}.sl>div{min-width:0}
+.aimg{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px;background:var(--soft)}
+@media(min-width:700px){.sl.has{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:center}}
+dialog .aimg{margin-bottom:10px}
+.vg{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr))}
+.vid{display:block;min-width:0}
+.vth{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,#0f6b52,#0b3d33)}
+.vth img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vth svg{position:absolute;left:50%;top:50%;width:54px;height:54px;transform:translate(-50%,-50%)}
+.vid b{display:block;margin-top:8px;font-size:14px;overflow-wrap:anywhere}
+@media(max-width:759px){.svc{gap:12px 6px;font-size:11px}.ico{width:44px;height:44px;border-radius:14px}}
 @media(max-width:1039px){
  nav#nav{display:none}
  .bar{flex-wrap:nowrap}.tools{margin-left:auto}
@@ -138,6 +149,7 @@ const LOKAL=[
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const gbr=a=>/^data:image\/(png|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(a[4]||'')?a[4]:'';
 const mem={};
 const get=(k,d)=>{try{const v=localStorage.getItem('ikhlas.'+k);if(v!==null)return JSON.parse(v)}catch(e){}return k in mem?mem[k]:d};
 const set=(k,v)=>{mem[k]=v;try{localStorage.setItem('ikhlas.'+k,JSON.stringify(v))}catch(e){}};
@@ -183,7 +195,7 @@ beranda(){return `
 <a class="card link" href="#dzikir"><span><span class="tag">Tasbih 3D interaktif</span><br><b>Dzikir hari ini: ${dz()}x</b></span>›</a></div>
 <section class="card"><div class="row sp"><h2>Layanan Jamaah</h2><a class="tag" href="#profil">Profil musholla →</a></div><div class="svc">${MENU.slice(1).map(([id,l,p])=>`<a href="#${id}"><span class="ico"><svg viewBox="0 0 24 24"${id=='dzikir'?' style="stroke-width:3.5"':''}><path d="${p}"/></svg></span>${l}</a>`).join('')}</div></section>
 <section class="card"><div class="row sp"><span class="tag">Artikel pilihan</span><div class="row"><button class="btn" data-act="prev" aria-label="Sebelumnya">‹</button><button class="btn" data-act="next" aria-label="Berikutnya">›</button></div></div>
-<div class="slides" id="slides">${ARTIKEL.map((a,i)=>`<div class="slide"><span class="tag">${a[0]}</span><h2>${a[1]}</h2><p class="mut">${a[2]}</p><button class="btn p" data-art="${i}">Baca Artikel</button> <a class="btn" href="#hadits">Telusuri Hadits</a></div>`).join('')}</div></section>`},
+<div class="slides" id="slides">${ARTIKEL.map((a,i)=>`<div class="slide"><div class="sl${gbr(a)?' has':''}">${gbr(a)?`<img class="aimg" src="${gbr(a)}" alt="${a[1]}">`:''}<div><span class="tag">${a[0]}</span><h2>${a[1]}</h2><p class="mut">${a[2]}</p><button class="btn p" data-art="${i}">Baca Artikel</button> <a class="btn" href="#hadits">Telusuri Hadits</a></div></div></div>`).join('')}</div></section>`},
 quran(){return `<section class="card"><h2>Al-Qur'an</h2><div id="q"><p class="mut">Memuat daftar surat…</p></div></section>`},
 hadits(){return `<section class="card"><h2>Hadits Pilihan</h2><input id="cari" placeholder="Cari: niat, ilmu, lisan…" aria-label="Cari hadits"><div id="hl">${haditsHTML('')}</div></section>`},
 kajian(){return `<section class="card"><h2>Jadwal Kajian</h2>${CFG.kajian.map(k=>`<div class="item"><span class="tag">${k.hari} · ${k.jam}</span><h3>${k.judul}</h3><span class="mut">${k.oleh}</span></div>`).join('')}${waBtn()}</section>`},
@@ -191,7 +203,7 @@ sholat(){const n=now(),hari=new Date(Date.UTC(n.y,n.m,0)).getUTCDate();return `<
 dzikir(){return `<section class="card" style="text-align:center"><h2>Tasbih 3D</h2><div class="row" style="justify-content:center">${["Subhanallah","Alhamdulillah","Allahu Akbar","Astaghfirullah"].map(x=>`<button class="btn${x==dzikir?' p':''}" data-dz="${x}">${x}</button>`).join('')}</div><canvas id="tasbih" width="320" height="260" tabindex="0" role="button" aria-label="Hitung dzikir"></canvas><p class="mut">Ketuk tasbih untuk menghitung. Hari ini: <b id="total">${dz()}</b>x</p><button class="btn" data-act="reset">Ulangi putaran</button></section>
 <section class="card"><h2>Doa Harian</h2>${DOA.map(d=>`<div class="item"><h3>${d[0]}</h3><div class="ar" lang="ar">${d[1]}</div><p class="mut">${d[2]}</p></div>`).join('')}</section>`},
 donasi(){const r=CFG.rekening,saldo=CFG.kas.reduce((a,k)=>a+k[2],0),rp=n=>(n<0?'-':'')+'Rp '+Math.abs(n).toLocaleString('id-ID');return `<div class="grid"><section class="card"><h2>Infak &amp; Sedekah</h2><p class="mut">${r.bank}</p><p style="font-size:20px;font-weight:800">${r.nomor}</p><p class="mut">a.n. ${r.atasNama}</p><button class="btn p" data-act="salin">Salin nomor rekening</button><p class="mut" style="margin-top:12px">QRIS resmi musholla dapat dipasang di sini.</p></section><section class="card"><h2>Laporan Kas</h2><div class="scroll"><table>${CFG.kas.map(k=>`<tr><td>${k[0]}</td><td>${k[1]}</td><td>${rp(k[2])}</td></tr>`).join('')}${CFG.kas.length>1?`<tr class="today"><td></td><td>Saldo</td><td>${rp(saldo)}</td></tr>`:''}</table></div></section></div>`},
-artikel(){return `<section class="card"><h2>Artikel Keilmuan</h2>${ARTIKEL.map((a,i)=>`<div class="item"><span class="tag">${a[0]}</span><h3>${a[1]}</h3><p class="mut">${a[2]}</p><button class="btn" data-art="${i}">Baca</button></div>`).join('')}</section>`},
+artikel(){return `<section class="card"><h2>Artikel Keilmuan</h2>${ARTIKEL.map((a,i)=>`<div class="item"><div class="sl${gbr(a)?' has':''}">${gbr(a)?`<img class="aimg" src="${gbr(a)}" alt="${a[1]}">`:''}<div><span class="tag">${a[0]}</span><h3>${a[1]}</h3><p class="mut">${a[2]}</p><button class="btn" data-art="${i}">Baca</button></div></div></div>`).join('')}</section>`},
 profil(){return `<section class="card"><h2>Profil ${CFG.nama}</h2><img src="${FOTO}" alt="Serambi Musholla Al Ikhlas" style="display:block;width:100%;border-radius:12px;margin-bottom:12px"><p>${CFG.nama} adalah tempat ibadah, belajar, dan kegiatan sosial warga sekitar.</p><h3>Sejarah</h3><p>${CFG.nama} berdiri pada tahun 1978.</p><h3>Visi</h3><p>Musholla yang makmur, bersih, dan ramah bagi semua jamaah.</p><h3>Misi</h3><ul><li>Menghidupkan sholat berjamaah.</li><li>Mengadakan kajian dan TPA secara rutin.</li><li>Mengelola infak secara terbuka.</li></ul><h3>Kontak Pengurus</h3><p>WA/Telepon: ${CFG.telepon}<br>Email: ${CFG.email}</p><p><a class="btn p" target="_blank" rel="noopener" href="https://wa.me/62${CFG.telepon.slice(1)}">Chat WhatsApp Pengurus</a></p><h3>Alamat</h3><p>${CFG.alamat}</p><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(CFG.nama+', '+CFG.alamat)}">Cari di Google Maps</a></section>`},
 akun(){const t=get('target',{}),c=t.tgl===today()?t.c:[],list=["Subuh berjamaah","Dzuhur","Ashar","Maghrib","Isya","Tilawah","Dzikir pagi/petang"];return `<section class="card"><h2>Akun Jamaah</h2><p class="mut">Nama dan catatan ibadah hanya tersimpan di perangkat ini.</p><div class="row"><input id="nama" value="${esc(get('nama',''))}" placeholder="Nama Anda" aria-label="Nama"><button class="btn p" data-act="simpan">Simpan nama</button></div></section><section class="card"><h2>Target Ibadah Hari Ini</h2><div class="bar2"><i style="width:${c.length/list.length*100}%"></i></div>${list.map(x=>`<div class="item"><label><input type="checkbox" data-target="${x}"${c.includes(x)?' checked':''}> ${x}</label></div>`).join('')}</section>`}
 };
@@ -234,7 +246,7 @@ function draw(){
 function geser(d,auto){const s=$('#slides');if(!s)return;if(auto&&(s.matches(':hover')||s.contains(document.activeElement)))return;const w=s.clientWidth+16,i=(Math.round(s.scrollLeft/w)+d+ARTIKEL.length)%ARTIKEL.length;s.scrollTo({left:i*w,behavior:'smooth'})}
 document.addEventListener('click',e=>{
  const el=e.target.closest('[data-act],[data-art],[data-surat],[data-tandai],[data-dz]');if(!el)return;const d=el.dataset;
- if(d.art){const a=ARTIKEL[d.art];modal(`<span class="tag">${a[0]}</span><h2>${a[1]}</h2><p>${a[3]}</p>`)}
+ if(d.art){const a=ARTIKEL[d.art];modal(`${gbr(a)?`<img class="aimg" src="${gbr(a)}" alt="${a[1]}">`:''}<span class="tag">${a[0]}</span><h2>${a[1]}</h2><p>${a[3]}</p>`)}
  else if(d.surat)buka(+d.surat);
  else if(d.tandai){const[n,k,nm]=d.tandai.split(':'),b=get('baca',{});b[n]=+k;set('baca',b);set('last',`${nm}, ayat ${k}`);toast('Tersimpan: '+nm+' ayat '+k)}
  else if(d.dz){dzikir=d.dz;hitung=0;draw()}
@@ -269,7 +281,7 @@ const AKTIF=!!(SUPABASE.url&&SUPABASE.key);
 const DATA={
  info:{alamat:CFG.alamat,telepon:CFG.telepon,email:CFG.email,waGrup:CFG.waGrup,instagram:CFG.instagram,youtube:CFG.youtube,bank:CFG.rekening.bank,nomor:CFG.rekening.nomor,atasNama:CFG.rekening.atasNama,
   sejarah:"Musholla Al Ikhlas berdiri pada tahun 1978.",visi:"Musholla yang makmur, bersih, dan ramah bagi semua jamaah.",misi:"Menghidupkan sholat berjamaah.\nMengadakan kajian dan TPA secara rutin.\nMengelola infak secara terbuka."},
- kajian:salin(CFG.kajian),pengumuman:CFG.pengumuman.map(t=>[t]),artikel:salin(ARTIKEL),hadits:salin(HADITS),doa:salin(DOA),qris:{gambar:QRIS}};
+ kajian:salin(CFG.kajian),pengumuman:CFG.pengumuman.map(t=>[t]),artikel:salin(ARTIKEL),hadits:salin(HADITS),doa:salin(DOA),qris:{gambar:QRIS},video:[]};
 let FOTOS=null,galeriGagal=false;
 let KAS=[{id:1,tanggal:"2026-12-09",keterangan:"Saldo awal",jumlah:3000000}],kasGagal=false;
 
@@ -369,9 +381,48 @@ document.addEventListener('click',async e=>{
  }catch(x){toast(x.message)}
 });
 
+/* ===== Video YouTube & gambar artikel ===== */
+function yt(u){
+ try{
+  const x=new URL(String(u).trim());if(x.protocol!='https:')return null;
+  const h=x.hostname.replace(/^(www\.|m\.)/,''),p=x.pathname;let id='';
+  if(h=='youtu.be')id=p.slice(1).split('/')[0];
+  else if(h=='youtube.com'){
+   if(p=='/watch')id=x.searchParams.get('v')||'';
+   else{const m=p.match(/^\/(shorts|embed|live)\/([\w-]{11})/);if(m)id=m[2]}
+  }else return null;
+  if(/^[\w-]{11}$/.test(id))return{id,href:'https://www.youtube.com/watch?v='+id};
+  const l=x.searchParams.get('list');
+  if(h=='youtube.com'&&p=='/playlist'&&/^[\w-]+$/.test(l||''))return{id:'',href:'https://www.youtube.com/playlist?list='+l};
+  if(h=='youtube.com'&&/^\/(@|channel\/)[\w.@%-]+\/?$/.test(p))return{id:'',href:'https://www.youtube.com'+p};
+ }catch(e){}
+ return null;
+}
+MENU.splice(MENU.findIndex(m=>m[0]=='galeri')+1,0,['video','Video','M4 6h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4zM18 10l4-2v8l-4-2']);
+V.video=()=>{
+ const ada=DATA.video.map(v=>({j:v.judul,y:yt(v.url)})).filter(v=>v.y);
+ return `<section class="card"><h2>Video</h2>${ada.length?`<div class="vg">${ada.map(v=>`<a class="vid" href="${v.y.href}" target="_blank" rel="noopener"><div class="vth">${v.y.id?`<img src="https://img.youtube.com/vi/${v.y.id}/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()">`:''}<svg viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="27" fill="rgba(0,0,0,.6)"/><path d="M22 17l16 10-16 10z" fill="#fff"/></svg></div><b>${esc(v.j||'Video')}</b><span class="mut">Tonton di YouTube</span></a>`).join('')}</div>`:'<p class="mut">Belum ada video. Pengurus dapat menambahkannya lewat Portal Pengurus.</p>'}</section>`;
+};
+function blokExtra(t,it,n){
+ if(t=='video')return it.url&&!yt(it.url)?'<p style="color:#b3261e;font-size:13px;margin:0 0 8px">Link ini belum dikenali sebagai link YouTube.</p>':'';
+ if(t!='artikel')return '';
+ return `<div style="margin-bottom:8px">${gbr(it)?`<img class="aimg" src="${it[4]}" alt="" style="max-width:320px;margin-bottom:8px"><button class="btn" data-hgart="${n}">Hapus gambar</button>`:''}<label style="display:grid;gap:4px;font-size:13px;margin-top:8px">Gambar artikel (JPG/PNG)<input type="file" data-gart="${n}" accept="image/jpeg,image/png"></label></div>`;
+}
+document.addEventListener('change',async e=>{
+ const t=e.target;if(t.dataset.gart===undefined||!t.files[0])return;
+ t.disabled=true;toast('Memproses gambar…');
+ try{draf[+t.dataset.gart][4]=await kecilkan(t.files[0],900,'image/jpeg');toast('Gambar siap. Tekan Simpan perubahan.')}catch(x){toast(x.message)}
+ draw();
+});
+document.addEventListener('click',e=>{
+ const el=e.target.closest('[data-hgart]');if(!el)return;
+ draf[+el.dataset.hgart][4]='';draw();toast('Gambar dilepas. Tekan Simpan perubahan.');
+});
+
 /* Formulir: kunci bidang, label, 1 = kotak panjang */
 const FORM={
  kajian:["Kajian",[["hari","Hari"],["jam","Jam"],["judul","Tema"],["oleh","Ustadz"]]],
+ video:["Video",[["judul","Judul video"],["url","Link YouTube (https://youtu.be/…)"]]],
  pengumuman:["Pengumuman",[[0,"Isi pengumuman",1]]],
  artikel:["Artikel",[[0,"Kategori"],[1,"Judul"],[2,"Ringkasan"],[3,"Isi artikel",1]]],
  hadits:["Hadits",[[0,"Tema"],[1,"Teks Arab",1],[2,"Arti",1],[3,"Sumber"]]],
@@ -386,7 +437,7 @@ function isiTab(){
  if(tab=='qris')return `<section class="card"><h2>Gambar QRIS</h2><label style="display:grid;gap:4px;margin-bottom:12px">Unggah QRIS resmi musholla<input type="file" id="uqris" accept="image/jpeg,image/png"></label>${gambarSah(DATA.qris.gambar)?`<img src="${DATA.qris.gambar}" alt="QRIS terpasang" style="display:block;max-width:260px;width:100%;margin-bottom:8px"><button class="btn" data-hqris="1">Hapus QRIS</button><p class="mut">Coba pindai dan periksa nama penerimanya.</p>`:'<p class="mut">Belum ada QRIS.</p>'}</section>`;
  const[judul,f]=FORM[tab];
  if(tab=='info')return `<section class="card"><h2>${judul}</h2>${f.map(x=>bidang(x,draf[x[0]],`data-f="${x[0]}"`)).join('')}<button class="btn p" data-adm="simpan">Simpan perubahan</button></section>`;
- return `<section class="card"><h2>${judul}</h2>${draf.map((it,n)=>`<div class="item">${f.map(x=>bidang(x,it[x[0]],`data-n="${n}" data-f="${x[0]}"`)).join('')}<button class="btn" data-buang="${n}">Hapus ${judul.toLowerCase()} ini</button></div>`).join('')}<div class="row" style="margin-top:12px"><button class="btn" data-adm="tambah">Tambah ${judul.toLowerCase()}</button><button class="btn p" data-adm="simpan">Simpan perubahan</button></div><p class="mut">Perubahan berlaku setelah tombol Simpan ditekan.</p></section>`;
+ return `<section class="card"><h2>${judul}</h2>${draf.map((it,n)=>`<div class="item">${f.map(x=>bidang(x,it[x[0]],`data-n="${n}" data-f="${x[0]}"`)).join('')}${blokExtra(tab,it,n)}<button class="btn" data-buang="${n}">Hapus ${judul.toLowerCase()} ini</button></div>`).join('')}<div class="row" style="margin-top:12px"><button class="btn" data-adm="tambah">Tambah ${judul.toLowerCase()}</button><button class="btn p" data-adm="simpan">Simpan perubahan</button></div><p class="mut">Perubahan berlaku setelah tombol Simpan ditekan.</p></section>`;
 }
 V.admin=()=>{
  if(!AKTIF&&!DEMO)return '<section class="card"><h2>Portal Pengurus</h2><p>Portal belum diaktifkan. Database perlu dihubungkan terlebih dahulu.</p></section>';
@@ -397,9 +448,10 @@ V.admin=()=>{
 };
 const demoSimpan=()=>set('demo',{data:DATA,kas:KAS});
 async function simpanKonten(){
+ if(tab=='video'){draf=draf.filter(v=>v.judul.trim()||v.url.trim());if(draf.some(v=>!yt(v.url)))throw new Error('Ada link yang bukan link YouTube. Periksa lagi.')}
  const baru=salin(draf);
  if(AKTIF)await api('/rest/v1/konten?on_conflict=kunci',{method:'POST',body:{kunci:tab,isi:baru},prefer:'resolution=merge-duplicates,return=minimal'});
- DATA[tab]=baru;if(!AKTIF)demoSimpan();terapkan();toast('Tersimpan');
+ DATA[tab]=baru;if(!AKTIF)demoSimpan();terapkan();if(tab=='video')draw();toast('Tersimpan');
 }
 document.addEventListener('input',e=>{const d=e.target.dataset;if(page!='admin'||d.f===undefined)return;if(d.n===undefined)draf[d.f]=e.target.value;else draf[d.n][d.f]=e.target.value});
 document.addEventListener('submit',async e=>{
@@ -436,7 +488,7 @@ document.addEventListener('click',async e=>{
   }
   else if(d.adm=='coba'){simpanSesi({demo:true});draw()}
   else if(d.adm=='keluar'){simpanSesi(null);draf=null;draw()}
-  else if(d.adm=='tambah'){draf.push(tab=='kajian'?{hari:'',jam:'',judul:'',oleh:''}:FORM[tab][1].map(()=>''));draw()}
+  else if(d.adm=='tambah'){draf.push(tab=='kajian'?{hari:'',jam:'',judul:'',oleh:''}:tab=='video'?{judul:'',url:''}:FORM[tab][1].map(()=>''));draw()}
   else if(d.adm=='simpan')await simpanKonten();
  }catch(x){toast(x.message)}
 });
