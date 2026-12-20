@@ -82,6 +82,11 @@ dialog .aimg{margin-bottom:10px}
 .vid{display:block;min-width:0}
 #foot{gap:28px 24px}
 #foot .fq img{display:block;width:100%;max-width:170px;margin-top:6px}
+.peta{margin-top:12px;min-width:0}
+.peta .pf{display:block;width:100%;aspect-ratio:4/3;border:0;border-radius:14px;background:var(--soft)}
+.peta .pk{display:grid;place-items:center;text-align:center;padding:12px;color:var(--mut);font-size:12px}
+.peta .row{margin-top:8px}.peta .btn{padding:6px 12px;font-size:12px}
+
 @media(min-width:1000px){#foot.qr{grid-template-columns:1.25fr .9fr 1fr 170px 1.5fr;align-items:start}}
 .vth{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,#0f6b52,#0b3d33)}
 .vth img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -306,11 +311,19 @@ function terapkan(){
  for(const[a,k]of[[ARTIKEL,'artikel'],[HADITS,'hadits'],[DOA,'doa']])a.splice(0,a.length,...bersih(DATA[k]));
  footer();
 }
+
+/* ===== Peta lokasi (Google Maps) ===== */
+const KOORD={lat:-6.2959244,lon:106.8643323};
+function petaHTML(){
+ const q=KOORD.lat+','+KOORD.lon,
+  isi=DEMO?'<div class="pf pk">Peta tampil di website asli (tidak bisa ditampilkan di pratinjau).</div>':`<iframe class="pf" title="Peta lokasi ${esc(CFG.nama)}" src="https://www.google.com/maps?q=${q}&z=17&output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>`;
+ return `<div class="peta">${isi}<div class="row"><a class="btn" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">Buka di Google Maps</a><a class="btn p" href="https://www.google.com/maps/dir/?api=1&destination=${q}" target="_blank" rel="noopener">Rute</a></div></div>`;
+}
 const dasarFoot=$('#foot').innerHTML;
 function footer(){
  $('#foot').innerHTML=dasarFoot;
  const k=$('#foot').lastElementChild;
- k.innerHTML=`<b>Lokasi &amp; Kontak</b><p class="mut">${CFG.alamat}<br>${CFG.email}<br>${CFG.telepon}</p>${CFG.instagram?`<a href="${CFG.instagram}" target="_blank" rel="noopener">Instagram</a>`:''}${CFG.youtube?`<a href="${CFG.youtube}" target="_blank" rel="noopener">YouTube</a>`:''}<a href="#admin">Portal Pengurus</a>`;
+ k.innerHTML=`<b>Lokasi &amp; Kontak</b><p class="mut">${CFG.alamat}<br>${CFG.email}<br>${CFG.telepon}</p>${CFG.instagram?`<a href="${CFG.instagram}" target="_blank" rel="noopener">Instagram</a>`:''}${CFG.youtube?`<a href="${CFG.youtube}" target="_blank" rel="noopener">YouTube</a>`:''}<a href="#admin">Portal Pengurus</a>${petaHTML()}`;
  const qr=gambarSah(DATA.qris.gambar);$('#foot').classList.toggle('qr',qr);
  if(qr)$('#foot').children[2].insertAdjacentHTML('afterend',`<div class="fq"><b>QRIS Donasi</b><a href="#donasi"><img src="${DATA.qris.gambar}" alt="QRIS ${CFG.nama}"></a><p class="mut">Scan untuk infak &amp; sedekah</p></div>`);
 }
