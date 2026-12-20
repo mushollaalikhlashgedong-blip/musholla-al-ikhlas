@@ -83,8 +83,12 @@ dialog .aimg{margin-bottom:10px}
 #foot{gap:28px 24px}
 #foot .fq img{display:block;width:100%;max-width:170px;margin-top:6px}
 .peta{margin-top:12px;min-width:0}
-.peta .pf{display:block;width:100%;aspect-ratio:4/3;border:0;border-radius:14px;background:var(--soft)}
-.peta .pk{display:grid;place-items:center;text-align:center;padding:12px;color:var(--mut);font-size:12px}
+.peta-m{position:relative;display:block;width:100%;max-width:480px;aspect-ratio:4/3;overflow:hidden;border-radius:14px;background:var(--soft);box-shadow:0 0 0 1px var(--line)}
+.peta-m .pk{position:absolute;inset:0;display:grid;align-content:start;justify-items:center;text-align:center;padding:16px;font-size:12px;color:var(--mut)}
+.peta-t{position:absolute;width:768px;height:768px;display:grid;grid-template-columns:repeat(3,256px);grid-auto-rows:256px}
+.peta-t img{display:block;width:256px;height:256px;max-width:none}
+.peta-pin{position:absolute;left:50%;top:50%;width:26px;height:36px;transform:translate(-50%,-100%);filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+.peta-c{position:absolute;right:0;bottom:0;background:rgba(255,255,255,.85);color:#333;font-size:10px;padding:1px 6px;border-top-left-radius:6px}
 .peta .row{margin-top:8px}.peta .btn{padding:6px 12px;font-size:12px}
 
 @media(min-width:1000px){#foot.qr{grid-template-columns:1.05fr .8fr .9fr 170px 1.9fr;align-items:start}}
@@ -216,8 +220,8 @@ const scene=`<img class="scene" src="${FOTO}" alt="Serambi Musholla Al Ikhlas">`
 const V={
 beranda(){return `
 <section class="hero">${scene}<div class="in">
-<div class="row sp"><div style="font-size:13px"><b>${esc(kota().toUpperCase())}</b><br>${tanggal()}<br><span style="opacity:.92">${hijri()}</span>${lok().auto?'':'<br><button data-act="lok" style="background:none;border:0;padding:0;margin-top:2px;color:#f6d27c;font-size:12px;text-decoration:underline">Gunakan lokasi saya</button>'}</div><button class="btn" data-act="pin">Tambah Pintasan</button></div>
-<div style="max-width:560px"><h1>Media Ibadah &amp; Dakwah<br>${CFG.nama}.</h1><p style="margin-top:8px;font-size:14px">Portal jamaah: Al-Qur'an, hadits, doa, jadwal sholat, tasbih 3D, dan target ibadah.</p></div>
+<div class="row sp"><div style="font-size:13px"><b>${esc(kota().toUpperCase())}</b><br>${tanggal()}<br><span style="opacity:.92">${hijri()}</span>${lok().auto?'':'<br><button data-act="lok" style="background:none;border:0;padding:0;margin-top:2px;color:#f6d27c;font-size:12px;text-decoration:underline">Gunakan lokasi saya</button>'}</div></div>
+<div style="max-width:560px"><h1>Media Ibadah &amp; Dakwah<br>${CFG.nama}.</h1></div>
 <div id="times">${timesHTML()}</div></div></section>
 <div class="grid"><a class="card link" href="#quran"><span style="flex:1"><span class="tag">Lanjutkan tilawah · ${(dibaca()/6236*100).toFixed(1)}%</span><br><b>${esc(get('last','Mulai membaca Al-Qur\'an'))}</b></span>›</a>
 <a class="card link" href="#dzikir"><span><span class="tag">Tasbih 3D interaktif</span><br><b>Dzikir hari ini: ${dz()}x</b></span>›</a></div>
@@ -282,7 +286,7 @@ document.addEventListener('click',e=>{
  else if(d.act=='balik')daftar();
  else if(d.act=='prev')geser(-1);else if(d.act=='next')geser(1);
 
- else if(d.act=='pin')modal('<h2>Tambah ke layar utama</h2><p><b>Android (Chrome):</b> ketuk menu ⋮ lalu "Tambahkan ke layar utama".</p><p><b>iPhone (Safari):</b> ketuk tombol Bagikan lalu "Tambah ke Layar Utama".</p>');
+
  else if(d.act=='simpan'){set('nama',$('#nama').value.trim());$('#who').textContent=get('nama','')||'Masuk';toast('Nama tersimpan')}
  else if(d.act=='salin'){const n=CFG.rekening.nomor;if(!/\d/.test(n))return toast('Nomor rekening belum diisi pengurus.');(navigator.clipboard?navigator.clipboard.writeText(n):Promise.reject()).then(()=>toast('Nomor disalin'),()=>toast('Salin manual: '+n))}
 });
@@ -335,9 +339,11 @@ function terapkan(){
 /* ===== Peta lokasi (Google Maps) ===== */
 const KOORD={lat:-6.2959167,lon:106.8643333};
 function petaHTML(){
- const q=KOORD.lat+','+KOORD.lon,
-  isi=DEMO?'<div class="pf pk">Peta tampil di website asli (tidak bisa ditampilkan di pratinjau).</div>':`<iframe class="pf" title="Peta lokasi ${esc(CFG.nama)}" src="https://www.google.com/maps?q=${q}&z=17&output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>`;
- return `<div class="peta">${isi}<div class="row"><a class="btn" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">Buka di Google Maps</a><a class="btn p" href="https://www.google.com/maps/dir/?api=1&destination=${q}" target="_blank" rel="noopener">Rute</a></div></div>`;
+ const q=KOORD.lat+','+KOORD.lon,Z=17,n=2**Z,r=KOORD.lat*Math.PI/180;
+ const x=(KOORD.lon+180)/360*n,y=(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n,tx=Math.floor(x),ty=Math.floor(y);
+ let t='';for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)t+=`<img src="https://tile.openstreetmap.org/${Z}/${tx+dx}/${ty+dy}.png" alt="" width="256" height="256" decoding="async" referrerpolicy="origin" onerror="this.remove()">`;
+ const g='https://www.google.com/maps/search/?api=1&query='+q;
+ return `<div class="peta"><a class="peta-m" href="${g}" target="_blank" rel="noopener" aria-label="Peta lokasi ${esc(CFG.nama)}, buka di Google Maps"><span class="pk">Peta belum bisa dimuat. Ketuk untuk membuka Google Maps.</span><span class="peta-t" style="left:calc(50% - ${(256+(x-tx)*256).toFixed(1)}px);top:calc(50% - ${(256+(y-ty)*256).toFixed(1)}px)">${t}</span><svg class="peta-pin" viewBox="0 0 24 34" aria-hidden="true"><path d="M12 33S1 20.500 1 12a11 11 0 0 1 22 0c0 8.500-11 21-11 21z" fill="#c62828" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="4.500" fill="#fff"/></svg><span class="peta-c">&copy; OpenStreetMap</span></a><div class="row"><a class="btn" href="${g}" target="_blank" rel="noopener">Buka di Google Maps</a><a class="btn p" href="https://www.google.com/maps/dir/?api=1&destination=${q}" target="_blank" rel="noopener">Rute</a></div></div>`;
 }
 const dasarFoot=$('#foot').innerHTML;
 function footer(){
